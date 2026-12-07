@@ -159,6 +159,21 @@ footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);paddi
         </select>
       </div>
       <div class="ctl">
+        <label for="gender">Who they want</label>
+        <select id="gender">
+          <option value="female">Women only</option>
+          <option value="all">Also "any gender" and not stated</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label for="diet">Diet</label>
+        <select id="diet">
+          <option value="all">Any diet</option>
+          <option value="vegq">Veg or not stated</option>
+          <option value="veg">Veg only</option>
+        </select>
+      </div>
+      <div class="ctl">
         <label for="view">Show</label>
         <select id="view">
           <option value="all">All posts</option>
@@ -239,7 +254,7 @@ footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);paddi
         </tbody>
       </table>
     </div>
-    <p class="note">Rent is shown but not scored. The score is a way to sort, not a verdict: most posts leave floor and facing blank, so ask about light before you visit.</p>
+    <p class="note">Rent and diet are shown but not scored; use the filters for them. Most posts don't mention diet, so "Veg or not stated" keeps those for you to ask about. By default the list shows posts that ask for a woman, in HSR, Agara/Koramangala, Bellandur/Sarjapur Road and BTM/Bommanahalli; tick Haralur/Kudlu or Further out to add them back. Rent is shown but not scored. The score is a way to sort, not a verdict: most posts leave floor and facing blank, so ask about light before you visit.</p>
   </section>
 
   <footer>
@@ -255,7 +270,7 @@ footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);paddi
   var FACE={N:'North',E:'East',S:'South',W:'West',NE:'North-east',NW:'North-west',SE:'South-east',SW:'South-west',NORTH:'North',EAST:'East',SOUTH:'South',WEST:'West',NORTH_EAST:'North-east',NORTH_WEST:'North-west',SOUTH_EAST:'South-east',SOUTH_WEST:'South-west'};
   var AREAS=[['hsr','HSR Layout'],['near','Agara / Koramangala'],['har','Haralur / Kudlu'],['bel','Bellandur / Sarjapur Rd'],['btm','BTM / Bommanahalli'],['other','Further out / unclear']];
   var PARTS=[['fresh','--s-qual'],['light','--s-light'],['area','--s-loc'],['duplex','--s-cost'],['room','--s-trust'],['basics','--s-water']];
-  var PREFKEY='hsr-rooms-prefs', DEF={cap:60000,age:9999,sort:'score',view:'all',areas:null,srcs:null,onlyDuplex:false,onlyGated:false,noShared:true,noGround:false};
+  var PREFKEY='hsr-rooms-prefs-v2', DEF={cap:60000,age:9999,sort:'score',view:'all',gender:'female',diet:'all',areas:['hsr','near','bel','btm'],srcs:null,onlyDuplex:false,onlyGated:false,noShared:true,noGround:false};
   var KEY='hsr-rooms', stars={}, prefs={}, me='';
   try{stars=JSON.parse(localStorage.getItem(KEY+'-stars')||'{}')||{};}catch(e){}
   (function(){var saved={}; try{saved=JSON.parse(localStorage.getItem(PREFKEY)||'{}')||{};}catch(e){} Object.keys(DEF).forEach(function(k){prefs[k]=saved[k]!=null?saved[k]:DEF[k];});})();
@@ -303,13 +318,13 @@ footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);paddi
   AREAS.forEach(function(a){var l=document.createElement('label');l.className='chip';l.innerHTML='<input type="checkbox" id="area-'+a[0]+'" checked>'+esc(a[1]);$('areas').appendChild(l);});
 
   function restore(){
-    $('cap').value=prefs.cap; $('age').value=String(prefs.age); $('sort').value=prefs.sort; $('view').value=prefs.view;
+    $('cap').value=prefs.cap; $('age').value=String(prefs.age); $('gender').value=prefs.gender; $('diet').value=prefs.diet; $('sort').value=prefs.sort; $('view').value=prefs.view;
     ['onlyDuplex','onlyGated','noShared','noGround'].forEach(function(id){$(id).checked=!!prefs[id];});
     AREAS.forEach(function(a){$('area-'+a[0]).checked=!prefs.areas||prefs.areas.indexOf(a[0])>=0;});
     SRCS.forEach(function(s){$('src-'+s).checked=!prefs.srcs||prefs.srcs.indexOf(s)>=0;});
   }
   function readPrefs(){
-    prefs={cap:+$('cap').value,age:+$('age').value,sort:$('sort').value,view:$('view').value,
+    prefs={cap:+$('cap').value,age:+$('age').value,gender:$('gender').value,diet:$('diet').value,sort:$('sort').value,view:$('view').value,
       areas:AREAS.filter(function(a){return $('area-'+a[0]).checked;}).map(function(a){return a[0];}),
       srcs:SRCS.filter(function(s){return $('src-'+s).checked;})};
     ['onlyDuplex','onlyGated','noShared','noGround'].forEach(function(id){prefs[id]=$(id).checked;});
@@ -320,6 +335,9 @@ footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);paddi
     if(p.cap<60000&&x.allin&&x.allin>p.cap)return false;
     if(p.age<9999&&(x.days==null||x.days>p.age))return false;
     if(p.areas.indexOf(x.zone)<0)return false;
+    if(p.gender==='female'&&x.gender!=='female')return false;
+    if(p.diet==='veg'&&x.diet!=='veg')return false;
+    if(p.diet==='vegq'&&x.diet!=='veg'&&x.diet!=='')return false;
     if(p.srcs.indexOf(x.src)<0)return false;
     if(p.onlyDuplex&&!x.duplex&&!x.penthouse)return false;
     if(p.onlyGated&&!x.gated)return false;
@@ -338,7 +356,7 @@ footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);paddi
   }
   function flagClass(f){
     if(/^duplex|^penthouse|^sunlight|^ventilation|^open view|^top floor|^faces|^balcony|^gated|^fully furnished|^vegetarian|^eggs OK/.test(f))return 'flag ok';
-    if(/ground floor|may be taken|not clear|shared room|scam|token|broker|far|male/i.test(f))return 'flag bad';
+    if(/ground floor|may be taken|not clear|shared room|scam|token|broker|far|male|any gender|gender not stated|non-veg/i.test(f))return 'flag bad';
     return 'flag';
   }
   function starGroup(id){
@@ -404,16 +422,17 @@ footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);paddi
   function stats(){
     var by={}; all.forEach(function(x){by[x.src]=(by[x.src]||0)+1;});
     var cnt=function(f){return all.filter(f).length;};
-    var s=[[all.length,'female-flatmate posts ('+Object.keys(by).map(function(k){return by[k]+' '+k;}).join(', ')+')'],
+    var s=[[cnt(function(x){return x.gender==='female';}),'posts asking for a woman, of '+all.length+' collected ('+Object.keys(by).map(function(k){return by[k]+' '+k;}).join(', ')+')'],
       [cnt(function(x){return x.days!=null&&x.days<=14;}),'posted in the last 14 days'],
       [cnt(function(x){return x.zone==='hsr';}),'inside HSR Layout'],
+      [cnt(function(x){return x.diet==='veg';}),'say vegetarian home'],
       [cnt(function(x){return x.sub.light>=15;}),'with good light signs (15+ of 25)'],
       [cnt(function(x){return x.duplex||x.penthouse;}),'duplex or penthouse']];
     $('stats').innerHTML=s.map(function(a){return '<div class="stat"><b class="num">'+a[0]+'</b><span>'+a[1]+'</span></div>';}).join('');
   }
 
   $('more').addEventListener('click',function(){shown+=25;render();});
-  ['cap','age','sort','onlyDuplex','onlyGated','noShared','noGround'].forEach(function(id){$(id).addEventListener(id==='cap'?'input':'change',function(){shown=25;render();});});
+  ['cap','age','gender','diet','sort','onlyDuplex','onlyGated','noShared','noGround'].forEach(function(id){$(id).addEventListener(id==='cap'?'input':'change',function(){shown=25;render();});});
   $('view').addEventListener('change',function(){var v=$('view').value,s=$('sort'); if(v!=='all'&&s.value==='score')s.value='prio'; if(v==='all'&&s.value==='prio')s.value='score'; shown=25;render();});
   $('areas').addEventListener('change',function(){shown=25;render();});
   $('srcs').addEventListener('change',function(){shown=25;render();});
