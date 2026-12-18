@@ -434,7 +434,7 @@ details.how td:nth-child(2){white-space:nowrap;font-weight:700}
   if(!SHARED){$('nameWrap').hidden=true;}
   window.addEventListener('hashchange',function(){setTab(location.hash==='#homes'?'homes':'rooms');});
 
-  fetch('listings.json').then(function(r){return r.json();}).then(function(d){
+  fetch('listings.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){
     D=d; D.rooms=d.rooms||[]; D.homes=d.homes||[];
     var dt=new Date(d.snapshot+'T00:00:00');
     $('foot').textContent='Updated '+dt.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'. Rooms: NoBroker flatmate listings for women, Facebook group posts, HousingBangalore, Telegram and Dwello. Homes: NoBroker and Housing.com 1BHK/2BHK flats up to ₹35k all-in that accept a single woman. Listings change daily.';
